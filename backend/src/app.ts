@@ -1,7 +1,8 @@
 import cors from 'cors';
 import express, { Express } from 'express';
 import { AppContainer } from './container';
-import { NotFoundError } from './domain/errors/AppError';
+import { NotFoundError, ServiceUnavailableError } from './domain/errors/AppError';
+import { asyncHandler } from './middlewares/asyncHandler';
 import { errorHandler } from './middlewares/errorHandler';
 import { createAuthRouter } from './routes/authRoutes';
 
@@ -14,14 +15,17 @@ export function createApp(container: AppContainer): Express {
   app.use(cors());
   app.use(express.json());
 
-  app.get('/api/health', async (_req, res, next) => {
-    try {
-      await container.pool.query('SELECT 1');
-      res.status(200).json({ status: 'ok', database: 'connected' });
-    } catch (error) {
-      next(error);
-    }
-  });
+  app.get(
+    '/api/health',
+    asyncHandler(async (_req, res) => {
+      try {
+        await container.pool.query('SELECT 1');
+        res.status(200).json({ status: 'ok', database: 'connected' });
+      } catch {
+        throw new ServiceUnavailableError('Database connection unavailable');
+      }
+    }),
+  );
 
   app.use('/api/auth', createAuthRouter(container.authController));
 

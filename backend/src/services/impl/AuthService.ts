@@ -1,4 +1,4 @@
-import { toPublicUser } from '../../domain/entities/User';
+import { toPublicUser, User } from '../../domain/entities/User';
 import { ConflictError, UnauthorizedError } from '../../domain/errors/AppError';
 import { IUserRepository } from '../../repositories/interfaces/IUserRepository';
 import {
@@ -33,16 +33,7 @@ export class AuthService implements IAuthService {
       role: 'user',
     });
 
-    const token = this.tokenService.sign({
-      sub: user.id,
-      email: user.email,
-      role: user.role,
-    });
-
-    return {
-      user: toPublicUser(user),
-      token,
-    };
+    return this.buildAuthResult(user);
   }
 
   async login(input: LoginInput): Promise<AuthResult> {
@@ -60,6 +51,10 @@ export class AuthService implements IAuthService {
       throw new UnauthorizedError('Invalid email or password');
     }
 
+    return this.buildAuthResult(user);
+  }
+
+  private buildAuthResult(user: User): AuthResult {
     const token = this.tokenService.sign({
       sub: user.id,
       email: user.email,
