@@ -1,5 +1,7 @@
+import { PoolClient } from 'pg';
 import { EventService } from '../../src/services/impl/EventService';
 import { IEventRepository } from '../../src/repositories/interfaces/IEventRepository';
+import { ITransactionManager } from '../../src/services/interfaces/ITransactionManager';
 import { Event } from '../../src/domain/entities/Event';
 import {
   ConflictError,
@@ -9,7 +11,9 @@ import {
 
 describe('EventService', () => {
   let eventRepository: jest.Mocked<IEventRepository>;
+  let transactionManager: jest.Mocked<ITransactionManager>;
   let eventService: EventService;
+  const mockClient = {} as PoolClient;
 
   const futureDate = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
   const sampleEvent: Event = {
@@ -30,13 +34,18 @@ describe('EventService', () => {
     eventRepository = {
       create: jest.fn(),
       findById: jest.fn(),
+      findByIdForUpdate: jest.fn(),
       findByCodeCaseInsensitive: jest.fn(),
       findUpcoming: jest.fn(),
       search: jest.fn(),
       update: jest.fn(),
+      adjustSeats: jest.fn(),
       delete: jest.fn(),
     };
-    eventService = new EventService(eventRepository);
+    transactionManager = {
+      runInTransaction: jest.fn(async (work) => work(mockClient)),
+    };
+    eventService = new EventService(eventRepository, transactionManager);
   });
 
   describe('createEvent', () => {
@@ -170,6 +179,37 @@ describe('EventService', () => {
       ).rejects.toThrow(ConflictError);
 
       expect(eventRepository.update).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('addSeats', () => {
+    it('acquires FOR UPDATE lock inside a transaction and increments seats_available', async () => {
+      const restocked = { ...sampleEvent, seatsAvailable: 150 };
+      eventRepository.findByIdForUpdate.mockResolvedValue(sampleEvent);
+      eventRepository.adjustSeats.mockResolvedValue(restocked);
+
+      const result = await eventService.addSeats(sampleEvent.id, 50);
+
+      expect(transactionManager.runInTransaction).toHaveBeenCalledTimes(1);
+      expect(eventRepository.findByIdForUpdate).toHaveBeenCalledWith(
+        sampleEvent.id,
+        mockClient,
+      );
+      expect(eventRepository.adjustSeats).toHaveBeenCalledWith(
+        sampleEvent.id,
+        50,
+        mockClient,
+      );
+      expect(result.seatsAvailable).toBe(150);
+    });
+
+    it('throws NotFoundError when adding seats to a non-existent event', async () => {
+      eventRepository.findByIdForUpdate.mockResolvedValue(null);
+
+      await expect(eventService.addSeats(sampleEvent.id, 25)).rejects.toThrow(
+        NotFoundError,
+      );
+      expect(eventRepository.adjustSeats).not.toHaveBeenCalled();
     });
   });
 
