@@ -17,6 +17,7 @@ interface Stage3DCanvasProps {
 interface PulseRing {
   mesh: THREE.Mesh;
   age: number;
+  delay: number;
 }
 
 export function Stage3DCanvas({
@@ -25,11 +26,12 @@ export function Stage3DCanvas({
   const containerRef = useRef<HTMLDivElement | null>(null);
   const accentLightRef = useRef<THREE.PointLight | null>(null);
   const glowMaterialRef = useRef<THREE.MeshStandardMaterial | null>(null);
-  const spawnPulseRef = useRef<(() => void) | null>(null);
+  const activeColorRef = useRef<number>(CATEGORY_COLORS[activeCategory]);
   const [webglReady, setWebglReady] = useState(true);
 
   useEffect(() => {
     const colorHex = CATEGORY_COLORS[activeCategory];
+    activeColorRef.current = colorHex;
     if (accentLightRef.current) {
       accentLightRef.current.color.setHex(colorHex);
     }
@@ -68,150 +70,231 @@ export function Stage3DCanvas({
 
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(40, width / height, 0.1, 100);
-    camera.position.set(0, 0.4, 7.2);
+    camera.position.set(0, 0.2, 7.2);
 
-    const ambient = new THREE.AmbientLight(0xf6f4ee, 0.6);
+    const ambient = new THREE.AmbientLight(0xf6f4ee, 0.75);
     scene.add(ambient);
 
-    const keyLight = new THREE.DirectionalLight(0xf6f4ee, 1.5);
+    const keyLight = new THREE.DirectionalLight(0xf6f4ee, 1.85);
     keyLight.position.set(4, 6, 5);
     scene.add(keyLight);
 
+    const fillLight = new THREE.DirectionalLight(0xcbd5e1, 0.7);
+    fillLight.position.set(-4, 2, 4);
+    scene.add(fillLight);
+
     const accentLight = new THREE.PointLight(
-      CATEGORY_COLORS[activeCategory],
-      4.5,
+      activeColorRef.current,
+      5.2,
       18,
     );
-    accentLight.position.set(2.5, 1.8, 3.2);
+    accentLight.position.set(2.4, 1.6, 3.2);
     scene.add(accentLight);
     accentLightRef.current = accentLight;
 
-    const rimLight = new THREE.PointLight(0x8b5cf6, 2.2, 16);
-    rimLight.position.set(-3, -1.5, 2.5);
+    const rimLight = new THREE.PointLight(0x8b5cf6, 2.5, 16);
+    rimLight.position.set(-2.5, -1.2, 2.5);
     scene.add(rimLight);
 
-    // Stage microphone assembly positioned to the right side of the hero frame.
-    const micGroup = new THREE.Group();
-    micGroup.position.set(1.4, -0.15, 0);
-    scene.add(micGroup);
+    // Handheld wireless stage microphone anchored on the right side of the hero.
+    const micAnchor = new THREE.Group();
+    micAnchor.position.set(1.45, -0.15, 0);
+    scene.add(micAnchor);
 
-    const darkMetal = new THREE.MeshStandardMaterial({
-      color: 0x1b2131,
-      metalness: 0.82,
-      roughness: 0.25,
+    // Interactive orbit + diagonal handheld tilt pivot.
+    const micPivot = new THREE.Group();
+    micPivot.rotation.z = 0.42;
+    micPivot.rotation.x = 0.12;
+    micPivot.rotation.y = -0.32;
+    micAnchor.add(micPivot);
+
+    const gunmetal = new THREE.MeshStandardMaterial({
+      color: 0x2a2f3d,
+      metalness: 0.78,
+      roughness: 0.3,
     });
-    const warmMetal = new THREE.MeshStandardMaterial({
-      color: 0xd8d2c5,
-      metalness: 0.88,
-      roughness: 0.2,
+    const darkTrim = new THREE.MeshStandardMaterial({
+      color: 0x141824,
+      metalness: 0.6,
+      roughness: 0.45,
+    });
+    const silverChrome = new THREE.MeshStandardMaterial({
+      color: 0xd0d5de,
+      metalness: 0.9,
+      roughness: 0.18,
+    });
+    const foamCore = new THREE.MeshStandardMaterial({
+      color: 0x0d1018,
+      metalness: 0.15,
+      roughness: 0.9,
     });
     const glowMat = new THREE.MeshStandardMaterial({
-      color: CATEGORY_COLORS[activeCategory],
-      emissive: CATEGORY_COLORS[activeCategory],
-      emissiveIntensity: 1.4,
-      metalness: 0.4,
+      color: activeColorRef.current,
+      emissive: activeColorRef.current,
+      emissiveIntensity: 1.6,
+      metalness: 0.35,
       roughness: 0.2,
     });
     glowMaterialRef.current = glowMat;
 
-    // Base & stand shaft
-    const base = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.95, 1.15, 0.22, 48),
-      darkMetal,
-    );
-    base.position.y = -2.25;
-    micGroup.add(base);
+    // 1. Spherical dynamic ball-mesh grille head
+    const grilleCenter = new THREE.Group();
+    grilleCenter.position.y = 1.48;
+    micPivot.add(grilleCenter);
 
-    const shaft = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.08, 0.1, 2.2, 24),
-      warmMetal,
+    const innerFoam = new THREE.Mesh(
+      new THREE.SphereGeometry(0.5, 24, 18),
+      foamCore,
     );
-    shaft.position.y = -1.1;
-    micGroup.add(shaft);
+    grilleCenter.add(innerFoam);
 
-    // Shock-mount yoke & body
-    const body = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.32, 0.26, 1.15, 32),
-      darkMetal,
-    );
-    body.position.y = 0.45;
-    micGroup.add(body);
-
-    const accentRing = new THREE.Mesh(
-      new THREE.TorusGeometry(0.34, 0.04, 16, 48),
-      glowMat,
-    );
-    accentRing.rotation.x = Math.PI / 2;
-    accentRing.position.y = 0.98;
-    micGroup.add(accentRing);
-
-    // Mesh grille capsule
-    const capsule = new THREE.Mesh(
-      new THREE.SphereGeometry(0.56, 32, 24),
-      warmMetal,
-    );
-    capsule.scale.set(1, 1.32, 1);
-    capsule.position.y = 1.55;
-    micGroup.add(capsule);
-
-    const grilleWire = new THREE.Mesh(
-      new THREE.SphereGeometry(0.575, 20, 16),
-      new THREE.MeshBasicMaterial({
-        color: 0x0b0d14,
+    const outerMesh = new THREE.Mesh(
+      new THREE.SphereGeometry(0.56, 26, 20),
+      new THREE.MeshStandardMaterial({
+        color: 0xd8dde6,
+        metalness: 0.85,
+        roughness: 0.22,
         wireframe: true,
-        transparent: true,
-        opacity: 0.45,
       }),
     );
-    grilleWire.scale.set(1, 1.32, 1);
-    grilleWire.position.y = 1.55;
-    micGroup.add(grilleWire);
+    grilleCenter.add(outerMesh);
 
-    const yoke = new THREE.Mesh(
-      new THREE.TorusGeometry(0.68, 0.045, 16, 48, Math.PI),
-      darkMetal,
+    const grilleEquatorialBand = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.575, 0.575, 0.11, 48),
+      silverChrome,
     );
-    yoke.rotation.z = Math.PI;
-    yoke.position.y = 0.45;
-    micGroup.add(yoke);
+    grilleCenter.add(grilleEquatorialBand);
 
-    // Acoustic soundwave pulse rings
+    // 2. Glowing LED collar ring under grille
+    const collarBezel = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.39, 0.37, 0.12, 48),
+      darkTrim,
+    );
+    collarBezel.position.y = 0.89;
+    micPivot.add(collarBezel);
+
+    const ledRing = new THREE.Mesh(
+      new THREE.TorusGeometry(0.38, 0.036, 16, 48),
+      glowMat,
+    );
+    ledRing.rotation.x = Math.PI / 2;
+    ledRing.position.y = 0.86;
+    micPivot.add(ledRing);
+
+    // 3. Tapered wireless handheld body
+    const upperNeck = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.37, 0.35, 0.18, 48),
+      gunmetal,
+    );
+    upperNeck.position.y = 0.74;
+    micPivot.add(upperNeck);
+
+    const handleShaft = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.35, 0.25, 2.15, 48),
+      gunmetal,
+    );
+    handleShaft.position.y = -0.42;
+    micPivot.add(handleShaft);
+
+    // Tactile power switch bezel & slider on front of handle
+    const switchBezel = new THREE.Mesh(
+      new THREE.BoxGeometry(0.14, 0.36, 0.08),
+      darkTrim,
+    );
+    switchBezel.position.set(0, 0.02, 0.31);
+    micPivot.add(switchBezel);
+
+    const switchKnob = new THREE.Mesh(
+      new THREE.BoxGeometry(0.08, 0.14, 0.06),
+      silverChrome,
+    );
+    switchKnob.position.set(0, 0.06, 0.345);
+    micPivot.add(switchKnob);
+
+    // Battery compartment seam ring + bottom XLR/antenna cap
+    const seamRing = new THREE.Mesh(
+      new THREE.TorusGeometry(0.295, 0.012, 12, 48),
+      darkTrim,
+    );
+    seamRing.rotation.x = Math.PI / 2;
+    seamRing.position.y = -0.68;
+    micPivot.add(seamRing);
+
+    const bottomCap = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.21, 0.19, 0.28, 36),
+      darkTrim,
+    );
+    bottomCap.position.y = -1.6;
+    micPivot.add(bottomCap);
+
+    // Horizontal concentric pulse rings anchored dynamically to the mic grille's world position.
+    const pulseOrigin = new THREE.Group();
+    scene.add(pulseOrigin);
+
+    const grilleWorldPos = new THREE.Vector3();
     const pulseRings: PulseRing[] = [];
-    const spawnPulse = () => {
-      const ringGeo = new THREE.TorusGeometry(0.75, 0.025, 12, 64);
-      const ringMat = new THREE.MeshBasicMaterial({
-        color: CATEGORY_COLORS[activeCategory],
-        transparent: true,
-        opacity: 0.9,
-      });
-      const ringMesh = new THREE.Mesh(ringGeo, ringMat);
-      ringMesh.position.set(0, 1.5, 0);
-      micGroup.add(ringMesh);
-      pulseRings.push({ mesh: ringMesh, age: 0 });
+    let micActive = true;
+    let bounceImpulse = 0;
+    let glowBoost = 0;
+
+    const spawnHorizontalPulse = () => {
+      bounceImpulse = 0.12;
+      glowBoost = 1.8;
+      micActive = !micActive;
+      switchKnob.position.y = micActive ? 0.06 : -0.02;
+
+      const delays = [0, 0.1, 0.2];
+      for (const delay of delays) {
+        const ringGeo = new THREE.TorusGeometry(0.55, 0.024, 12, 72);
+        const ringMat = new THREE.MeshBasicMaterial({
+          color: activeColorRef.current,
+          transparent: true,
+          opacity: 0,
+        });
+        const ringMesh = new THREE.Mesh(ringGeo, ringMat);
+        // Horizontal concentric ripple expanding outward from the mic grille head.
+        ringMesh.rotation.x = Math.PI / 2 - 0.12;
+        ringMesh.visible = false;
+        pulseOrigin.add(ringMesh);
+        pulseRings.push({ mesh: ringMesh, age: 0, delay });
+      }
     };
-    spawnPulseRef.current = spawnPulse;
 
     let isDragging = false;
+    let isHovering = false;
     let pointerDownPos = { x: 0, y: 0 };
-    let targetRotationY = -0.35;
+    let lastPointerPos = { x: 0, y: 0 };
+    let targetRotationY = -0.32;
     let targetRotationX = 0.12;
+    let hoverTiltX = 0;
+    let hoverTiltY = 0;
+    let targetCameraZ = 7.2;
 
     const handlePointerDown = (e: PointerEvent) => {
       isDragging = true;
       pointerDownPos = { x: e.clientX, y: e.clientY };
+      lastPointerPos = { x: e.clientX, y: e.clientY };
     };
 
     const handlePointerMove = (e: PointerEvent) => {
+      const rect = domElem.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) {
+        const normX = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+        const normY = ((e.clientY - rect.top) / rect.height) * 2 - 1;
+        hoverTiltY = normX * 0.16;
+        hoverTiltX = normY * 0.12;
+      }
+
       if (!isDragging) {
         return;
       }
-      const dx = e.clientX - pointerDownPos.x;
-      const dy = e.clientY - pointerDownPos.y;
-      pointerDownPos = { x: e.clientX, y: e.clientY };
-      targetRotationY += dx * 0.008;
+      const dx = e.clientX - lastPointerPos.x;
+      const dy = e.clientY - lastPointerPos.y;
+      lastPointerPos = { x: e.clientX, y: e.clientY };
+      targetRotationY += dx * 0.009;
       targetRotationX = Math.max(
-        -0.5,
-        Math.min(0.6, targetRotationX + dy * 0.005),
+        -0.65,
+        Math.min(0.65, targetRotationX + dy * 0.006),
       );
     };
 
@@ -220,13 +303,38 @@ export function Stage3DCanvas({
         return;
       }
       isDragging = false;
-      const moved = Math.hypot(
+      const totalMoved = Math.hypot(
         e.clientX - pointerDownPos.x,
         e.clientY - pointerDownPos.y,
       );
-      if (moved < 6) {
-        spawnPulse();
+      if (totalMoved < 6) {
+        spawnHorizontalPulse();
       }
+    };
+
+    const handlePointerEnter = () => {
+      isHovering = true;
+    };
+
+    const handlePointerLeave = () => {
+      isHovering = false;
+      hoverTiltX = 0;
+      hoverTiltY = 0;
+    };
+
+    const handleWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      targetCameraZ = Math.max(
+        4.8,
+        Math.min(9.2, targetCameraZ + e.deltaY * 0.003),
+      );
+    };
+
+    const handleDoubleClick = () => {
+      targetRotationY = -0.32;
+      targetRotationX = 0.12;
+      targetCameraZ = 7.2;
+      spawnHorizontalPulse();
     };
 
     const handleResize = () => {
@@ -242,6 +350,10 @@ export function Stage3DCanvas({
 
     const domElem = renderer.domElement;
     domElem.addEventListener('pointerdown', handlePointerDown);
+    domElem.addEventListener('pointerenter', handlePointerEnter);
+    domElem.addEventListener('pointerleave', handlePointerLeave);
+    domElem.addEventListener('wheel', handleWheel, { passive: false });
+    domElem.addEventListener('dblclick', handleDoubleClick);
     window.addEventListener('pointermove', handlePointerMove);
     window.addEventListener('pointerup', handlePointerUp);
     window.addEventListener('resize', handleResize);
@@ -254,25 +366,56 @@ export function Stage3DCanvas({
       const delta = clock.getDelta();
 
       if (!isDragging) {
-        targetRotationY += delta * 0.28;
+        targetRotationY += delta * 0.25;
       }
 
-      micGroup.rotation.y += (targetRotationY - micGroup.rotation.y) * 0.08;
-      micGroup.rotation.x += (targetRotationX - micGroup.rotation.x) * 0.08;
+      micPivot.rotation.y +=
+        (targetRotationY + hoverTiltY - micPivot.rotation.y) * 0.08;
+      micPivot.rotation.x +=
+        (targetRotationX + hoverTiltX - micPivot.rotation.x) * 0.08;
+
+      // Tactile click spring bounce & LED intensity response
+      bounceImpulse *= Math.pow(0.03, delta);
+      glowBoost *= Math.pow(0.05, delta);
+      const scalePulse = 1 + bounceImpulse * 0.45;
+      micPivot.scale.set(scalePulse, scalePulse, scalePulse);
+      micAnchor.position.y = -0.15 + bounceImpulse * 0.5;
+
+      const targetEmissive = (isHovering ? 2.4 : 1.6) + glowBoost;
+      glowMat.emissiveIntensity +=
+        (targetEmissive - glowMat.emissiveIntensity) * 0.15;
+
+      camera.position.z += (targetCameraZ - camera.position.z) * 0.1;
+
+      // Anchor pulse origin directly to the mic grille's world position.
+      grilleCenter.getWorldPosition(grilleWorldPos);
+      pulseOrigin.position.copy(grilleWorldPos);
 
       for (let i = pulseRings.length - 1; i >= 0; i--) {
         const pulse = pulseRings[i];
         pulse.age += delta;
-        const scale = 1 + pulse.age * 2.4;
-        pulse.mesh.scale.set(scale, scale, scale);
-        const mat = pulse.mesh.material as THREE.MeshBasicMaterial;
-        mat.opacity = Math.max(0, 0.9 - pulse.age * 0.75);
-        if (pulse.age >= 1.2) {
-          micGroup.remove(pulse.mesh);
-          pulse.mesh.geometry.dispose();
-          mat.dispose();
-          pulseRings.splice(i, 1);
+        if (pulse.age < pulse.delay) {
+          continue;
         }
+
+        const elapsed = pulse.age - pulse.delay;
+        const duration = 1.25;
+        const progress = elapsed / duration;
+
+        if (progress >= 1) {
+          pulseOrigin.remove(pulse.mesh);
+          pulse.mesh.geometry.dispose();
+          (pulse.mesh.material as THREE.MeshBasicMaterial).dispose();
+          pulseRings.splice(i, 1);
+          continue;
+        }
+
+        pulse.mesh.visible = true;
+        // Expand radially outward in the horizontal plane from the mic head.
+        const scale = 0.65 + progress * 3.1;
+        pulse.mesh.scale.set(scale, scale, 1);
+        (pulse.mesh.material as THREE.MeshBasicMaterial).opacity =
+          0.95 * (1 - progress);
       }
 
       renderer.render(scene, camera);
@@ -282,6 +425,10 @@ export function Stage3DCanvas({
     return () => {
       cancelAnimationFrame(frameId);
       domElem.removeEventListener('pointerdown', handlePointerDown);
+      domElem.removeEventListener('pointerenter', handlePointerEnter);
+      domElem.removeEventListener('pointerleave', handlePointerLeave);
+      domElem.removeEventListener('wheel', handleWheel);
+      domElem.removeEventListener('dblclick', handleDoubleClick);
       window.removeEventListener('pointermove', handlePointerMove);
       window.removeEventListener('pointerup', handlePointerUp);
       window.removeEventListener('resize', handleResize);
@@ -306,8 +453,8 @@ export function Stage3DCanvas({
   return (
     <div
       ref={containerRef}
-      onClick={() => spawnPulseRef.current?.()}
-      title="Drag to orbit 360° or click to emit acoustic pulse"
+      aria-label="Interactive 3D handheld stage microphone"
+      title="Drag to orbit · Scroll to zoom · Click mic to pulse · Double-click to reset"
       className="absolute inset-0 cursor-grab active:cursor-grabbing"
     />
   );

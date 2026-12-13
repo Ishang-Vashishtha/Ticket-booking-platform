@@ -70,7 +70,7 @@ export function HomePage(): React.ReactElement {
           <div className="pointer-events-auto mt-10">
             <p className="mb-2.5 flex items-center gap-1.5 text-xs font-medium uppercase tracking-wider text-[#F6F4EE]/55">
               <Sparkles className="h-3.5 w-3.5 text-[#F5B942]" />
-              <span>Stage Rig Lighting — Drag mic to orbit · Click to pulse</span>
+              <span>Stage Rig Lighting — Drag to orbit · Scroll to zoom · Click mic to pulse</span>
             </p>
             <div className="flex flex-wrap gap-2">
               {STAGE_LIGHTING_PRESETS.map((preset) => {
