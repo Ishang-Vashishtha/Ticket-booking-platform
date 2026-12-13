@@ -77,14 +77,14 @@ describe('AdminPage', () => {
     const addSeatsInput = screen.getByLabelText(/add seats for evt-adm-01/i);
     await user.clear(addSeatsInput);
     await user.type(addSeatsInput, '25');
-    await user.click(screen.getByRole('button', { name: /\+ add/i }));
+    await user.click(screen.getAllByRole('button', { name: /\+ add/i })[0]);
 
     await waitFor(() =>
       expect(eventsApi.addSeats).toHaveBeenCalledWith('evt-admin-1', 25),
     );
 
     // Edit event flow
-    await user.click(screen.getByRole('button', { name: /edit/i }));
+    await user.click(screen.getAllByRole('button', { name: /edit/i })[0]);
     const editNameInput = screen.getByLabelText(/event name/i);
     await user.clear(editNameInput);
     await user.type(editNameInput, 'Updated Tech Summit');
@@ -98,7 +98,7 @@ describe('AdminPage', () => {
     );
 
     // Delete event flow
-    await user.click(screen.getByRole('button', { name: /delete/i }));
+    await user.click(screen.getAllByRole('button', { name: /delete/i })[0]);
     await waitFor(() => expect(eventsApi.remove).toHaveBeenCalledWith('evt-admin-1'));
   });
 });

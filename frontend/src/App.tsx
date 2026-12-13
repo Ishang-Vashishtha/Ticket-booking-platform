@@ -1,15 +1,43 @@
 import React from 'react';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { AdminRoute } from './components/layout/AdminRoute';
+import { Navbar } from './components/layout/Navbar';
+import { ProtectedRoute } from './components/layout/ProtectedRoute';
+import { AuthProvider } from './context/AuthContext';
+import { AdminPage } from './pages/AdminPage';
+import { AuthPage } from './pages/AuthPage';
+import { EventsPage } from './pages/EventsPage';
+import { HomePage } from './pages/HomePage';
+import { MyBookingsPage } from './pages/MyBookingsPage';
 
 export function App(): React.ReactElement {
   return (
-    <main className="min-h-screen flex items-center justify-center p-6">
-      <div className="max-w-lg w-full rounded-xl bg-white p-8 shadow-sm border border-slate-200">
-        <h1 className="text-2xl font-bold text-slate-900">Event Ticket Booking System</h1>
-        <p className="mt-2 text-sm text-slate-600">
-          Platform initialized. Frontend features will be built in Phase 4.
-        </p>
-      </div>
-    </main>
+    <AuthProvider>
+      <BrowserRouter>
+        <div className="min-h-screen bg-[#0B0D14] text-[#F6F4EE]">
+          <Navbar />
+          <Routes>
+            <Route path="/" element={<HomePage />} />
+            <Route path="/auth" element={<AuthPage />} />
+            <Route path="/login" element={<AuthPage defaultMode="login" />} />
+            <Route
+              path="/register"
+              element={<AuthPage defaultMode="register" />}
+            />
+
+            <Route element={<ProtectedRoute />}>
+              <Route path="/events" element={<EventsPage />} />
+              <Route path="/bookings" element={<MyBookingsPage />} />
+              <Route element={<AdminRoute />}>
+                <Route path="/admin" element={<AdminPage />} />
+              </Route>
+            </Route>
+
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </div>
+      </BrowserRouter>
+    </AuthProvider>
   );
 }
 

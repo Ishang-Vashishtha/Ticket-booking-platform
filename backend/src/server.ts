@@ -3,10 +3,12 @@ import { createPool } from './config/database';
 import { env } from './config/env';
 import { createContainer } from './container';
 import { runMigrations } from './db/migrate';
+import { seedDatabase } from './db/seeds/seed';
 
 async function bootstrap(): Promise<void> {
   const pool = createPool(env.databaseUrl);
   await runMigrations(pool);
+  await seedDatabase(pool);
 
   const container = createContainer(pool);
   const app = createApp(container);

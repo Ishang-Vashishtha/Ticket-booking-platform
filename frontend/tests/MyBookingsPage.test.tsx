@@ -95,9 +95,15 @@ describe('MyBookingsPage', () => {
       </MemoryRouter>,
     );
 
-    expect(await screen.findByText('Future Concert')).toBeInTheDocument();
-    expect(screen.getByText('Cancelled Opera')).toBeInTheDocument();
-    expect(screen.getByText('Started Match')).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { name: 'Future Concert' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: 'Cancelled Opera' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: 'Started Match' }),
+    ).toBeInTheDocument();
 
     const cancelButtons = screen.getAllByRole('button', { name: /cancel booking/i });
     expect(cancelButtons).toHaveLength(1);

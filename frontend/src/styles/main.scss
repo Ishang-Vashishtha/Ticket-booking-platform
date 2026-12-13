@@ -1,11 +1,103 @@
+@use 'sass:color';
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-$surface-bg: #f8fafc;
+$obsidian-ink: #0b0d14;
+$charcoal-surface: #141824;
+$charcoal-elevated: #1b2131;
+$warm-ivory: #f6f4ee;
+$electric-coral: #ff5a3c;
+$warm-amber: #f5b942;
+$mint-emerald: #2ee59d;
+$electric-violet: #8b5cf6;
+
+:root {
+  color-scheme: dark;
+}
 
 body {
   margin: 0;
-  background-color: $surface-bg;
-  font-family: Inter, system-ui, -apple-system, sans-serif;
+  background-color: $obsidian-ink;
+  color: $warm-ivory;
+  font-family: 'IBM Plex Sans', system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.font-display {
+  font-family: 'Space Grotesk', system-ui, sans-serif;
+}
+
+.font-mono-tabular {
+  font-family: 'IBM Plex Mono', monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.stage-backdrop {
+  background:
+    radial-gradient(circle at 72% 45%, color.adjust($electric-coral, $alpha: -0.82) 0%, transparent 45%),
+    radial-gradient(circle at 82% 65%, color.adjust($electric-violet, $alpha: -0.84) 0%, transparent 50%),
+    linear-gradient(135deg, $obsidian-ink 0%, color.adjust($charcoal-surface, $lightness: -2%) 100%);
+}
+
+.ticket-surface {
+  background: linear-gradient(
+    145deg,
+    $charcoal-elevated 0%,
+    $charcoal-surface 65%,
+    color.adjust($charcoal-surface, $lightness: -2%) 100%
+  );
+  border: 1px solid color.adjust($warm-ivory, $alpha: -0.9);
+  box-shadow: 0 20px 50px -24px rgba(0, 0, 0, 0.85);
+}
+
+.ticket-perforation {
+  position: relative;
+  border-top: 1px dashed color.adjust($warm-ivory, $alpha: -0.82);
+
+  &::before,
+  &::after {
+    content: '';
+    position: absolute;
+    top: -10px;
+    width: 20px;
+    height: 20px;
+    border-radius: 9999px;
+    background-color: $obsidian-ink;
+  }
+
+  &::before {
+    left: -26px;
+  }
+
+  &::after {
+    right: -26px;
+  }
+}
+
+.pass-perspective {
+  perspective: 1200px;
+}
+
+.pass-card-3d {
+  transform-style: preserve-3d;
+  transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+
+  &.is-flipped {
+    transform: rotateY(180deg);
+  }
+}
+
+.pass-face {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.pass-face-back {
+  transform: rotateY(180deg);
 }
