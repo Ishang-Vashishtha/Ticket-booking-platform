@@ -1,4 +1,5 @@
 import { Pool, PoolClient } from 'pg';
+import { ServiceUnavailableError } from '../domain/errors/AppError';
 import { ITransactionManager } from '../services/interfaces/ITransactionManager';
 
 /**
@@ -35,6 +36,12 @@ export class PgTransactionManager implements ITransactionManager {
       return result;
     } catch (error) {
       await client.query('ROLLBACK');
+      const pgError = error as { code?: string };
+      if (pgError.code === '55P03' || pgError.code === '40P01') {
+        throw new ServiceUnavailableError(
+          'Resource is temporarily busy; please retry',
+        );
+      }
       throw error;
     } finally {
       client.release();

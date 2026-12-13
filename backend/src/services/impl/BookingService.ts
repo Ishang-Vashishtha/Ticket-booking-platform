@@ -1,8 +1,10 @@
+import { PoolClient } from 'pg';
 import {
   BookTicketsResult,
   CancelBookingResult,
   UserBookingWithEvent,
 } from '../../domain/entities/Booking';
+import { Event } from '../../domain/entities/Event';
 import {
   ConflictError,
   ForbiddenError,
@@ -27,32 +29,21 @@ export class BookingService implements IBookingService {
   ): Promise<BookTicketsResult> {
     return this.transactionManager.runInTransaction(async (client) => {
       // Lock the target event row exclusively to serialize concurrent seat claims.
-      const event = await this.eventRepository.findByIdForUpdate(
+      const event = await this.requireUpcomingEventForUpdate(
         eventId,
+        'book tickets for',
         client,
       );
-      if (!event) {
-        throw new NotFoundError('Event not found');
-      }
-
-      if (event.eventDateTime <= new Date()) {
-        throw new ConflictError(
-          'Cannot book tickets for an event that has already started',
-        );
-      }
 
       if (tickets > event.seatsAvailable) {
         throw new ConflictError('Insufficient seats available');
       }
 
-      const updatedEvent = await this.eventRepository.adjustSeats(
+      const updatedEvent = await this.adjustSeatsOrThrow(
         eventId,
         -tickets,
         client,
       );
-      if (!updatedEvent) {
-        throw new NotFoundError('Event not found');
-      }
 
       const booking = await this.bookingRepository.create(
         {
@@ -98,19 +89,11 @@ export class BookingService implements IBookingService {
         throw new ConflictError('Booking has already been cancelled');
       }
 
-      const event = await this.eventRepository.findByIdForUpdate(
+      await this.requireUpcomingEventForUpdate(
         booking.eventId,
+        'cancel booking for',
         client,
       );
-      if (!event) {
-        throw new NotFoundError('Event not found');
-      }
-
-      if (event.eventDateTime <= new Date()) {
-        throw new ConflictError(
-          'Cannot cancel booking for an event that has already started',
-        );
-      }
 
       const cancelledBooking = await this.bookingRepository.markCancelled(
         bookingId,
@@ -120,19 +103,49 @@ export class BookingService implements IBookingService {
         throw new NotFoundError('Booking not found');
       }
 
-      const updatedEvent = await this.eventRepository.adjustSeats(
+      const updatedEvent = await this.adjustSeatsOrThrow(
         booking.eventId,
         booking.tickets,
         client,
       );
-      if (!updatedEvent) {
-        throw new NotFoundError('Event not found');
-      }
 
       return {
         booking: cancelledBooking,
         seatsRemaining: updatedEvent.seatsAvailable,
       };
     });
+  }
+
+  private async requireUpcomingEventForUpdate(
+    eventId: string,
+    actionVerb: string,
+    client: PoolClient,
+  ): Promise<Event> {
+    const event = await this.eventRepository.findByIdForUpdate(eventId, client);
+    if (!event) {
+      throw new NotFoundError('Event not found');
+    }
+    if (event.eventDateTime <= new Date()) {
+      throw new ConflictError(
+        `Cannot ${actionVerb} an event that has already started`,
+      );
+    }
+    return event;
+  }
+
+  private async adjustSeatsOrThrow(
+    eventId: string,
+    delta: number,
+    client: PoolClient,
+  ): Promise<Event> {
+    const updatedEvent = await this.eventRepository.adjustSeats(
+      eventId,
+      delta,
+      client,
+    );
+    if (!updatedEvent) {
+      throw new NotFoundError('Event not found');
+    }
+    return updatedEvent;
   }
 }
