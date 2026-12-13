@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Pencil, Plus, ShieldCheck, Trash2 } from 'lucide-react';
 import { eventsApi } from '../api/eventsApi';
 import { EventFormModal } from '../components/admin/EventFormModal';
+import { AlertBanner } from '../components/common/AlertBanner';
 import { EventFormPayload, EventItem } from '../types';
 
 export function AdminPage(): React.ReactElement {
@@ -139,14 +140,7 @@ export function AdminPage(): React.ReactElement {
         </div>
       </section>
 
-      {error && (
-        <div
-          role="alert"
-          className="rounded-xl border border-[#FF5A3C]/40 bg-[#FF5A3C]/15 px-4 py-3 text-sm text-[#FF5A3C]"
-        >
-          {error}
-        </div>
-      )}
+      <AlertBanner message={error} variant="error" />
 
       {loading ? (
         <div className="h-64 animate-pulse rounded-2xl border border-white/10 bg-[#141824]" />

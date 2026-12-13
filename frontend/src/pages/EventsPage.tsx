@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Sparkles } from 'lucide-react';
 import { eventsApi } from '../api/eventsApi';
+import { AlertBanner } from '../components/common/AlertBanner';
 import { BookTicketsModal } from '../components/events/BookTicketsModal';
 import { EventCard } from '../components/events/EventCard';
 import { EventSearchBar } from '../components/events/EventSearchBar';
@@ -81,23 +82,8 @@ export function EventsPage(): React.ReactElement {
         isLoading={loading}
       />
 
-      {successMessage && (
-        <div
-          role="status"
-          className="rounded-xl border border-[#2EE59D]/40 bg-[#2EE59D]/15 px-4 py-3 text-sm text-[#2EE59D]"
-        >
-          {successMessage}
-        </div>
-      )}
-
-      {error && (
-        <div
-          role="alert"
-          className="rounded-xl border border-[#FF5A3C]/40 bg-[#FF5A3C]/15 px-4 py-3 text-sm text-[#FF5A3C]"
-        >
-          {error}
-        </div>
-      )}
+      <AlertBanner message={successMessage} variant="success" />
+      <AlertBanner message={error} variant="error" />
 
       {loading ? (
         <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">

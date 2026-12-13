@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
 import { EventFormPayload, EventItem } from '../../types';
+import { AlertBanner } from '../common/AlertBanner';
 
 interface EventFormModalProps {
   isOpen: boolean;
@@ -254,14 +255,7 @@ export function EventFormModal({
             </div>
           </div>
 
-          {error && (
-            <div
-              role="alert"
-              className="rounded-xl border border-[#FF5A3C]/40 bg-[#FF5A3C]/15 px-3.5 py-2.5 text-sm text-[#FF5A3C]"
-            >
-              {error}
-            </div>
-          )}
+          <AlertBanner message={error} variant="error" compact />
 
           <div className="flex gap-3 pt-2">
             <button

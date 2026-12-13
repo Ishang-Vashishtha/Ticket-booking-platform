@@ -99,13 +99,24 @@ const SEED_EVENTS: ReadonlyArray<SeedEvent> = [
  * Idempotently seeds demo admin/user accounts and sample upcoming events.
  */
 export async function seedDatabase(pool: Pool): Promise<void> {
+  const seedEmails = SEED_USERS.map((u) => u.email.toLowerCase());
+  const { rows: existingUsers } = await pool.query<{ email: string }>(
+    'SELECT email FROM users WHERE email = ANY($1);',
+    [seedEmails],
+  );
+  const existingEmailSet = new Set(existingUsers.map((row) => row.email));
+
   for (const user of SEED_USERS) {
+    const normalizedEmail = user.email.toLowerCase();
+    if (existingEmailSet.has(normalizedEmail)) {
+      continue;
+    }
     const passwordHash = await bcrypt.hash(user.password, 10);
     await pool.query(
       `INSERT INTO users (name, email, password_hash, role)
        VALUES ($1, $2, $3, $4)
        ON CONFLICT (email) DO NOTHING;`,
-      [user.name, user.email.toLowerCase(), passwordHash, user.role],
+      [user.name, normalizedEmail, passwordHash, user.role],
     );
   }
 

@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Ticket } from 'lucide-react';
 import { bookingsApi } from '../api/bookingsApi';
 import { BookingPassCard } from '../components/bookings/BookingPassCard';
+import { AlertBanner } from '../components/common/AlertBanner';
 import { BookingItem } from '../types';
 
 export function MyBookingsPage(): React.ReactElement {
@@ -71,14 +72,7 @@ export function MyBookingsPage(): React.ReactElement {
         </span>
       </div>
 
-      {error && (
-        <div
-          role="alert"
-          className="rounded-xl border border-[#FF5A3C]/40 bg-[#FF5A3C]/15 px-4 py-3 text-sm text-[#FF5A3C]"
-        >
-          {error}
-        </div>
-      )}
+      <AlertBanner message={error} variant="error" />
 
       {loading ? (
         <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
