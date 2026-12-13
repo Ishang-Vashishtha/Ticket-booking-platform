@@ -48,6 +48,28 @@ function escapeLikePattern(value: string): string {
   return value.replace(/[\\%_]/g, '\\$&');
 }
 
+const UPDATABLE_COLUMNS: ReadonlyArray<{
+  key: keyof UpdateEventInput;
+  column: string;
+  normalize?: (value: unknown) => unknown;
+}> = [
+  { key: 'eventCode', column: 'event_code', normalize: (v) => String(v).trim() },
+  { key: 'name', column: 'name', normalize: (v) => String(v).trim() },
+  { key: 'venue', column: 'venue', normalize: (v) => String(v).trim() },
+  { key: 'category', column: 'category', normalize: (v) => String(v).trim() },
+  { key: 'eventDateTime', column: 'event_datetime' },
+  { key: 'ticketPrice', column: 'ticket_price' },
+  { key: 'seatsAvailable', column: 'seats_available' },
+];
+
+function rethrowIfUniqueViolation(error: unknown): never {
+  const pgError = error as { code?: string };
+  if (pgError.code === '23505') {
+    throw new ConflictError('Event code already exists');
+  }
+  throw error;
+}
+
 export class PgEventRepository implements IEventRepository {
   constructor(private readonly pool: Pool) {}
 
@@ -74,11 +96,7 @@ export class PgEventRepository implements IEventRepository {
       ]);
       return mapEventRow(rows[0]);
     } catch (error) {
-      const pgError = error as { code?: string };
-      if (pgError.code === '23505') {
-        throw new ConflictError('Event code already exists');
-      }
-      throw error;
+      rethrowIfUniqueViolation(error);
     }
   }
 
@@ -126,31 +144,12 @@ export class PgEventRepository implements IEventRepository {
     const assignments: string[] = [];
     const values: unknown[] = [];
 
-    const pushAssignment = (column: string, value: unknown): void => {
-      values.push(value);
-      assignments.push(`${column} = $${values.length}`);
-    };
-
-    if (input.eventCode !== undefined) {
-      pushAssignment('event_code', input.eventCode.trim());
-    }
-    if (input.name !== undefined) {
-      pushAssignment('name', input.name.trim());
-    }
-    if (input.venue !== undefined) {
-      pushAssignment('venue', input.venue.trim());
-    }
-    if (input.category !== undefined) {
-      pushAssignment('category', input.category.trim());
-    }
-    if (input.eventDateTime !== undefined) {
-      pushAssignment('event_datetime', input.eventDateTime);
-    }
-    if (input.ticketPrice !== undefined) {
-      pushAssignment('ticket_price', input.ticketPrice);
-    }
-    if (input.seatsAvailable !== undefined) {
-      pushAssignment('seats_available', input.seatsAvailable);
+    for (const { key, column, normalize } of UPDATABLE_COLUMNS) {
+      const rawValue = input[key];
+      if (rawValue !== undefined) {
+        values.push(normalize ? normalize(rawValue) : rawValue);
+        assignments.push(`${column} = $${values.length}`);
+      }
     }
 
     if (assignments.length === 0) {
@@ -171,11 +170,7 @@ export class PgEventRepository implements IEventRepository {
       const { rows } = await this.pool.query<EventRow>(query, values);
       return rows[0] ? mapEventRow(rows[0]) : null;
     } catch (error) {
-      const pgError = error as { code?: string };
-      if (pgError.code === '23505') {
-        throw new ConflictError('Event code already exists');
-      }
-      throw error;
+      rethrowIfUniqueViolation(error);
     }
   }
 
