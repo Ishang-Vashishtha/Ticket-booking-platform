@@ -6,6 +6,7 @@ import {
   UpdateEventInput,
 } from '../../domain/entities/Event';
 import { ConflictError } from '../../domain/errors/AppError';
+import { DbQueryable } from '../../services/interfaces/ITransactionManager';
 import { IEventRepository } from '../interfaces/IEventRepository';
 
 interface EventRow {
@@ -103,6 +104,30 @@ export class PgEventRepository implements IEventRepository {
   async findById(id: string): Promise<Event | null> {
     const query = `SELECT ${EVENT_COLUMNS} FROM events WHERE id = $1;`;
     const { rows } = await this.pool.query<EventRow>(query, [id]);
+    return rows[0] ? mapEventRow(rows[0]) : null;
+  }
+
+  async findByIdForUpdate(
+    id: string,
+    client: DbQueryable,
+  ): Promise<Event | null> {
+    const query = `SELECT ${EVENT_COLUMNS} FROM events WHERE id = $1 FOR UPDATE;`;
+    const { rows } = await client.query<EventRow>(query, [id]);
+    return rows[0] ? mapEventRow(rows[0]) : null;
+  }
+
+  async adjustSeats(
+    id: string,
+    delta: number,
+    client: DbQueryable,
+  ): Promise<Event | null> {
+    const query = `
+      UPDATE events
+      SET seats_available = seats_available + $1, updated_at = NOW()
+      WHERE id = $2
+      RETURNING ${EVENT_COLUMNS};
+    `;
+    const { rows } = await client.query<EventRow>(query, [delta, id]);
     return rows[0] ? mapEventRow(rows[0]) : null;
   }
 

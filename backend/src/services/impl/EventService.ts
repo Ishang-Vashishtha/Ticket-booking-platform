@@ -11,9 +11,13 @@ import {
 } from '../../domain/errors/AppError';
 import { IEventRepository } from '../../repositories/interfaces/IEventRepository';
 import { IEventService } from '../interfaces/IEventService';
+import { ITransactionManager } from '../interfaces/ITransactionManager';
 
 export class EventService implements IEventService {
-  constructor(private readonly eventRepository: IEventRepository) {}
+  constructor(
+    private readonly eventRepository: IEventRepository,
+    private readonly transactionManager: ITransactionManager,
+  ) {}
 
   async createEvent(input: CreateEventInput): Promise<Event> {
     if (input.eventDateTime <= new Date()) {
@@ -64,6 +68,29 @@ export class EventService implements IEventService {
     }
 
     return updated;
+  }
+
+  async addSeats(eventId: string, seats: number): Promise<Event> {
+    return this.transactionManager.runInTransaction(async (client) => {
+      const existing = await this.eventRepository.findByIdForUpdate(
+        eventId,
+        client,
+      );
+      if (!existing) {
+        throw new NotFoundError('Event not found');
+      }
+
+      const updated = await this.eventRepository.adjustSeats(
+        eventId,
+        seats,
+        client,
+      );
+      if (!updated) {
+        throw new NotFoundError('Event not found');
+      }
+
+      return updated;
+    });
   }
 
   async deleteEvent(id: string): Promise<void> {

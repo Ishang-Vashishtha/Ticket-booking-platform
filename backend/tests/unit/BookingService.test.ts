@@ -71,8 +71,8 @@ describe('BookingService', () => {
       delete: jest.fn(),
     };
     transactionManager = {
-      runInTransaction: jest.fn(async (work) => work(mockClient)),
-    };
+      runInTransaction: jest.fn((work) => work(mockClient)),
+    } as unknown as jest.Mocked<ITransactionManager>;
     bookingService = new BookingService(
       bookingRepository,
       eventRepository,

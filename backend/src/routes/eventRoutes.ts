@@ -1,9 +1,11 @@
 import { RequestHandler, Router } from 'express';
+import { BookingController } from '../controllers/BookingController';
 import { EventController } from '../controllers/EventController';
 import { asyncHandler } from '../middlewares/asyncHandler';
 import { requireRole } from '../middlewares/requireRole';
 import { validateBody, validateQuery } from '../middlewares/validateRequest';
 import { validateUuidParam } from '../middlewares/validateUuidParam';
+import { addSeatsSchema, bookTicketsSchema } from '../validators/bookingValidators';
 import {
   createEventSchema,
   searchEventsQuerySchema,
@@ -12,6 +14,7 @@ import {
 
 export function createEventRouter(
   eventController: EventController,
+  bookingController: BookingController,
   authMiddleware: RequestHandler,
 ): Router {
   const router = Router();
@@ -40,6 +43,21 @@ export function createEventRouter(
     validateUuidParam('id'),
     validateBody(updateEventSchema),
     asyncHandler(eventController.update),
+  );
+
+  router.post(
+    '/:id/add-seats',
+    requireRole('admin'),
+    validateUuidParam('id'),
+    validateBody(addSeatsSchema),
+    asyncHandler(eventController.addSeats),
+  );
+
+  router.post(
+    '/:id/book',
+    validateUuidParam('id'),
+    validateBody(bookTicketsSchema),
+    asyncHandler(bookingController.book),
   );
 
   router.delete(

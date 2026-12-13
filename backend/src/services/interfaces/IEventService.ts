@@ -10,5 +10,6 @@ export interface IEventService {
   listUpcomingEvents(): Promise<Event[]>;
   searchEvents(criteria: EventSearchCriteria): Promise<Event[]>;
   updateEvent(id: string, input: UpdateEventInput): Promise<Event>;
+  addSeats(eventId: string, seats: number): Promise<Event>;
   deleteEvent(id: string): Promise<void>;
 }

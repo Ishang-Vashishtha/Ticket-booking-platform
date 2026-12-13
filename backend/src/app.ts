@@ -5,6 +5,7 @@ import { NotFoundError, ServiceUnavailableError } from './domain/errors/AppError
 import { asyncHandler } from './middlewares/asyncHandler';
 import { errorHandler } from './middlewares/errorHandler';
 import { createAuthRouter } from './routes/authRoutes';
+import { createBookingRouter } from './routes/bookingRoutes';
 import { createEventRouter } from './routes/eventRoutes';
 
 /**
@@ -31,7 +32,15 @@ export function createApp(container: AppContainer): Express {
   app.use('/api/auth', createAuthRouter(container.authController));
   app.use(
     '/api/events',
-    createEventRouter(container.eventController, container.authMiddleware),
+    createEventRouter(
+      container.eventController,
+      container.bookingController,
+      container.authMiddleware,
+    ),
+  );
+  app.use(
+    '/api/bookings',
+    createBookingRouter(container.bookingController, container.authMiddleware),
   );
 
   app.use((_req, _res, next) => {
