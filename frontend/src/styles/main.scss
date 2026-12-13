@@ -1,0 +1,11 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+$surface-bg: #f8fafc;
+
+body {
+  margin: 0;
+  background-color: $surface-bg;
+  font-family: Inter, system-ui, -apple-system, sans-serif;
+}
