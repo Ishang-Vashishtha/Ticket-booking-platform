@@ -136,8 +136,8 @@ Full test suite breakdowns and Jest coverage metrics are documented in [**`docs/
 | Suite | Suites / Files | Passed | Total Tests |
 |---|---:|---:|---:|
 | **Backend (Jest + Supertest + PG 16)** | 14 | 14 | **95** |
-| **Frontend (Vitest + RTL)** | 6 | 6 | **15** |
-| **Total** | **20** | **20** | **110** |
+| **Frontend (Vitest + RTL)** | 7 | 7 | **16** |
+| **Total** | **21** | **21** | **111** |
 
 ### Application Screenshots
 - **3D Stage Microphone Hero (`/`):**

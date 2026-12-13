@@ -11,8 +11,8 @@
 | Scope | Test Suites / Files | Passed | Failed | Total Tests | Duration |
 |---|---:|---:|---:|---:|---:|
 | **Backend** (`npm run test:coverage`) | 14 | 14 | 0 | **95** | 20.652s |
-| **Frontend** (`npm test -- --run`) | 6 | 6 | 0 | **15** | 4.66s |
-| **Combined Total** | **20** | **20** | **0** | **110** | — |
+| **Frontend** (`npm test -- --run`) | 7 | 7 | 0 | **16** | 9.34s |
+| **Combined Total** | **21** | **21** | **0** | **111** | — |
 
 ---
 
@@ -70,6 +70,7 @@ docker-compose run --rm --no-deps frontend npm test -- --run
 | Test File | Scope | Tests | Status |
 |---|---|---:|---|
 | `tests/App.test.tsx` | Root brand & 3D stage hero baseline render | 1 | PASS |
+| `tests/HomePage.test.tsx` | 3D handheld microphone stage canvas & lighting preset switches | 1 | PASS |
 | `tests/apiClient.test.ts` | Bearer token injection, anonymous requests, API error envelope parsing | 3 | PASS |
 | `tests/authRoutes.test.tsx` | `AuthContext` state transitions, `ProtectedRoute`, `AdminRoute` RBAC | 5 | PASS |
 | `tests/EventsPage.test.tsx` | Event rendering, search filters, disabled Book button states, booking validation & total | 4 | PASS |
