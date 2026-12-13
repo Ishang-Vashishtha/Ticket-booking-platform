@@ -5,6 +5,7 @@ import { NotFoundError, ServiceUnavailableError } from './domain/errors/AppError
 import { asyncHandler } from './middlewares/asyncHandler';
 import { errorHandler } from './middlewares/errorHandler';
 import { createAuthRouter } from './routes/authRoutes';
+import { createEventRouter } from './routes/eventRoutes';
 
 /**
  * Builds the configured Express application from an injected dependency container.
@@ -28,6 +29,10 @@ export function createApp(container: AppContainer): Express {
   );
 
   app.use('/api/auth', createAuthRouter(container.authController));
+  app.use(
+    '/api/events',
+    createEventRouter(container.eventController, container.authMiddleware),
+  );
 
   app.use((_req, _res, next) => {
     next(new NotFoundError('Route not found'));

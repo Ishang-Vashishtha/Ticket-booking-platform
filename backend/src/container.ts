@@ -3,15 +3,19 @@ import { SignOptions } from 'jsonwebtoken';
 import { Pool } from 'pg';
 import { env } from './config/env';
 import { AuthController } from './controllers/AuthController';
+import { EventController } from './controllers/EventController';
 import { createAuthMiddleware } from './middlewares/authMiddleware';
+import { PgEventRepository } from './repositories/postgres/PgEventRepository';
 import { PgUserRepository } from './repositories/postgres/PgUserRepository';
 import { AuthService } from './services/impl/AuthService';
 import { BcryptPasswordHasher } from './services/impl/BcryptPasswordHasher';
+import { EventService } from './services/impl/EventService';
 import { JwtTokenService } from './services/impl/JwtTokenService';
 
 export interface AppContainer {
   pool: Pool;
   authController: AuthController;
+  eventController: EventController;
   authMiddleware: RequestHandler;
 }
 
@@ -20,22 +24,29 @@ export interface AppContainer {
  */
 export function createContainer(pool: Pool): AppContainer {
   const userRepository = new PgUserRepository(pool);
+  const eventRepository = new PgEventRepository(pool);
+
   const passwordHasher = new BcryptPasswordHasher(env.bcryptSaltRounds);
   const tokenService = new JwtTokenService(
     env.jwtSecret,
     env.jwtExpiresIn as SignOptions['expiresIn'],
   );
+
   const authService = new AuthService(
     userRepository,
     passwordHasher,
     tokenService,
   );
+  const eventService = new EventService(eventRepository);
+
   const authController = new AuthController(authService);
+  const eventController = new EventController(eventService);
   const authMiddleware = createAuthMiddleware(tokenService);
 
   return {
     pool,
     authController,
+    eventController,
     authMiddleware,
   };
 }
